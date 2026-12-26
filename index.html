@@ -234,7 +234,9 @@ const saveST=()=>{try{localStorage.setItem('bmd-stats',JSON.stringify(ST))}catch
 const showST=()=>{$('st-score').textContent=ST.score;$('st-cases').textContent=ST.cases};
 showST();
 
-document.querySelectorAll('.lvl').forEach(b=>b.onclick=()=>{lvl=b.dataset.lvl;document.querySelectorAll('.lvl').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+const LVLNAME={easy:'course classic',hard:'hard',circular:'circular economy'};
+const newLabel=()=>{$('new').textContent=`Open a new ${LVLNAME[lvl]} case`};
+document.querySelectorAll('.lvl').forEach(b=>b.onclick=()=>{if(lvl===b.dataset.lvl)return;lvl=b.dataset.lvl;document.querySelectorAll('.lvl').forEach(x=>x.setAttribute('aria-pressed',x===b));newLabel();if(!PRE||PRE.lvl!==lvl)prefetch()});
 
 $('g-circ').innerHTML=CIRC.map(c=>`<label><input type="checkbox" name="circ" value="${c[0]}"><span><b>${c[0]}</b> · ${esc(c[1])}</span></label>`).join('');
 $('g-pos').innerHTML=POS.map(p=>`<label><input type="radio" name="pos" value="${esc(p)}">${esc(p)}</label>`).join('');
@@ -260,7 +262,7 @@ $('new').onclick=async()=>{
  G={shown:1,qs:[],offline,err:offline?G0err:'',no:Math.floor(1000+Math.random()*9000)};
  $('a-form').reset();document.querySelectorAll('input[name=dir]').forEach(i=>i.disabled=false);
  $('answer').classList.remove('hidden');$('circ-f').classList.toggle('hidden',!C.circular);$('witness').classList.toggle('hidden',offline);
- $('w-log').innerHTML='';renderDossier();b.disabled=false;b.textContent='Open another case';
+ $('w-log').innerHTML='';renderDossier();b.disabled=false;newLabel();
  $('dossier').scrollIntoView({behavior:'smooth',block:'start'});
 };
 
@@ -342,7 +344,7 @@ $('a-form').addEventListener('submit',e=>{e.preventDefault();
    <button class="pri" id="again" style="width:100%;margin-top:16px">Open another case</button>
   </div>
  </div>`;
- $('again').onclick=()=>$('new').click();
+ $('again').textContent=`Open a new ${LVLNAME[lvl]} case`;$('again').onclick=()=>$('new').click();
  $('result').scrollIntoView({behavior:'smooth',block:'start'});
 });
 }
