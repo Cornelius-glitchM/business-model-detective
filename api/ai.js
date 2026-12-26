@@ -2,7 +2,7 @@
 // The API key stays on the server (Vercel environment variable GEMINI_API_KEY).
 // Open /api/ai in a browser to run a quick self-test.
 const BASE = 'https://generativelanguage.googleapis.com/v1beta';
-const PREFERRED = [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash'].filter(Boolean);
+const PREFERRED = [process.env.GEMINI_MODEL, 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-flash-latest', 'gemini-3.7-flash'].filter(Boolean);
 let cachedModel = null;
 
 function timed(url, opts, ms) { // fetch that gives up after ms milliseconds
@@ -31,7 +31,7 @@ async function listFlashModels(key) {
   return { models };
 }
 
-async function callModel(model, key, contents, generationConfig, ms = 40000) {
+async function callModel(model, key, contents, generationConfig, ms = 30000) {
   const send = async cfg => {
     const r = await timed(`${BASE}/models/${model}:generateContent`, {
       method: 'POST',
@@ -60,7 +60,7 @@ module.exports = async (req, res) => {
     const order = [...new Set([cachedModel, ...PREFERRED, ...list.models].filter(Boolean))].slice(0, 6);
     const tried = [];
     for (const model of order) {
-      let t; try { t = await callModel(model, key, [{ role: 'user', parts: [{ text: 'Reply with the word OK.' }] }], { maxOutputTokens: 50 }, 15000); }
+      let t; try { t = await callModel(model, key, [{ role: 'user', parts: [{ text: 'Reply with the word OK.' }] }], { maxOutputTokens: 50 }, 20000); }
       catch (e) { tried.push(model + ': timeout'); continue; }
       if (t.ok) { cachedModel = model; return res.status(200).json({ ok: true, model, tried, available: list.models.slice(0, 8) }); }
       tried.push(model + ': ' + t.status + ' ' + String((t.data.error && t.data.error.message) || '').slice(0, 120));
@@ -87,7 +87,7 @@ module.exports = async (req, res) => {
   let triedList = false, lastErr = 'unknown error', lastStatus = 502;
 
   const started = Date.now();
-  for (let i = 0; i < candidates.length && i < 8 && Date.now() - started < 45000; i++) {
+  for (let i = 0; i < candidates.length && i < 8 && Date.now() - started < 50000; i++) {
     const model = candidates[i];
     try {
       const r = await callModel(model, key, contents, generationConfig);
@@ -103,6 +103,7 @@ module.exports = async (req, res) => {
         return res.status(200).json({ text, model });
       }
       lastStatus = r.status; lastErr = (r.data.error && r.data.error.message) || `HTTP ${r.status}`;
+      if (r.status === 503 || r.status === 500) continue; // overloaded: try the next model
       if (r.status === 400 || r.status === 401 || r.status === 403) {
         if (!/model/i.test(lastErr)) break; // key problem: no point trying other models
       }
@@ -116,4 +117,4 @@ module.exports = async (req, res) => {
   return res.status(lastStatus >= 400 ? lastStatus : 502).json({ error: 'AI request failed', detail: lastErr });
 };
 
-module.exports.config = { maxDuration: 60 };
+module.exports.config = { maxDuration: 120 };
