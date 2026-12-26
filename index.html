@@ -196,7 +196,7 @@ const OFFLINE=[
 
 /* ---------- AI ---------- */
 async function ai(messages,json){
- const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),50000);
+ const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),90000);
  let r;try{r=await fetch('/api/ai',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages,json}),signal:ctl.signal})}finally{clearTimeout(tm)}
  if(r.status===429)throw{code:'rate_limited',msg:'free quota busy (429)'};
  if(!r.ok){let d='';try{const j=await r.json();d=j.detail||j.error||''}catch(e){}throw{code:'error',msg:`server ${r.status}: ${d}`}}
@@ -206,6 +206,8 @@ async function ai(messages,json){
  const m=raw.match(/\{[\s\S]*\}/);
  try{return JSON.parse(m?m[0]:raw)}catch(e){throw{code:'parse',msg:'AI answer was not valid JSON ('+raw.length+' chars, model '+(d.model||'?')+')'}}
 }
+let PRE=null; // next case, generated in the background
+function prefetch(){const l=lvl,co=pick(true);const p=ai(caseprompt(co,l==='circular'),true).then(c=>{if(!Array.isArray(c.clues)||c.clues.length<4||(l==='circular'&&!c.circular))throw{code:'bad'};return c});PRE={lvl:l,co,p};p.catch(()=>{if(PRE&&PRE.p===p)PRE=null})}
 const caseprompt=(co,circ)=>[{role:'user',content:`You write a "Business Model Detective" case for master's students learning the Odyssey 3.14 approach (Lehmann-Ortega & Musikas, HEC Paris).
 
 The Odyssey 3.14 framework: three pillars. Value proposition (what, to whom, at what price; positioning is one of: high-end differentiation = more for more, low-end differentiation = less for less, cost leadership = same for less, game-changing = more for less). Value architecture (value chain steps, partners, strategic resources). Contributions (financial: revenues, costs, capital employed; environmental: GHG, pollutants, scarce resources; societal: employability, quality of life, fair value sharing). 14 directions: ${DIRS.map(d=>d[0]+' '+d[1]).join('; ')}.
@@ -239,8 +241,8 @@ $('g-pos').innerHTML=POS.map(p=>`<label><input type="radio" name="pos" value="${
 $('g-dirs').innerHTML=`<div><h4>Value proposition</h4>${DIRS.slice(0,7).map(d=>`<label><input type="checkbox" name="dir" value="${d[0]}">${d[0]}. ${esc(d[1])}</label>`).join('')}</div><div><h4>Value architecture</h4>${DIRS.slice(7).map(d=>`<label><input type="checkbox" name="dir" value="${d[0]}">${d[0]}. ${esc(d[1])}</label>`).join('')}</div>`;
 $('g-dirs').addEventListener('change',()=>{const ch=[...document.querySelectorAll('input[name=dir]:checked')];document.querySelectorAll('input[name=dir]').forEach(i=>i.disabled=!i.checked&&ch.length>=3)});
 
-function pick(){
- const pool=POOL[lvl].filter(c=>!ST.seen.includes(c));
+function pick(avoidCurrent){
+ const pool=POOL[lvl].filter(c=>!ST.seen.includes(c)&&!(avoidCurrent&&C&&C._co===c));
  const list=pool.length?pool:POOL[lvl];
  return list[Math.floor(Math.random()*list.length)];
 }
@@ -248,12 +250,13 @@ function pick(){
 $('new').onclick=async()=>{
  const b=$('new');b.disabled=true;
  $('result').classList.add('hidden');$('game').classList.remove('hidden');
- $('dossier').innerHTML='<p class="loading">Pulling a case file from the archive (this can take up to 30 seconds)</p>';
+ $('dossier').innerHTML='<p class="loading">Pulling a case file from the archive (Gemini is busy today: this can take up to a minute)</p>';
  $('answer').classList.add('hidden');$('witness').classList.add('hidden');
- const co=pick();let offline=false;
- try{C=await ai(caseprompt(co,lvl==='circular'),true);if(!Array.isArray(C.clues)||C.clues.length<4)throw{code:'bad',msg:'AI case incomplete: '+Object.keys(C||{}).join(',')};if(lvl==='circular'&&!C.circular)throw{code:'bad',msg:'AI case has no circular field'};C.directions=(C.directions||[]).map(Number).filter(n=>n>=1&&n<=14)}
- catch(e){const pool=lvl==='circular'?OFFLINE_CIRC:OFFLINE;C=pool[Math.floor(Math.random()*pool.length)];offline=true;G0err=e&&e.name==='AbortError'?'no answer within 50 seconds':(e&&(e.msg||e.message))||String(e&&e.code||e)}
+ let co=pick(),offline=false;
+ try{if(PRE&&PRE.lvl===lvl){const pre=PRE;PRE=null;co=pre.co;C=await pre.p}else C=await ai(caseprompt(co,lvl==='circular'),true);C._co=co;if(!Array.isArray(C.clues)||C.clues.length<4)throw{code:'bad',msg:'AI case incomplete: '+Object.keys(C||{}).join(',')};if(lvl==='circular'&&!C.circular)throw{code:'bad',msg:'AI case has no circular field'};C.directions=(C.directions||[]).map(Number).filter(n=>n>=1&&n<=14)}
+ catch(e){const pool=lvl==='circular'?OFFLINE_CIRC:OFFLINE;C=pool[Math.floor(Math.random()*pool.length)];offline=true;G0err=e&&e.name==='AbortError'?'no answer within 90 seconds (Gemini is overloaded right now)':(e&&(e.msg||e.message))||String(e&&e.code||e)}
  if(!offline){ST.seen=[...ST.seen.slice(-30),co];saveST()}
+ setTimeout(prefetch,1500);
  G={shown:1,qs:[],offline,err:offline?G0err:'',no:Math.floor(1000+Math.random()*9000)};
  $('a-form').reset();document.querySelectorAll('input[name=dir]').forEach(i=>i.disabled=false);
  $('answer').classList.remove('hidden');$('circ-f').classList.toggle('hidden',!C.circular);$('witness').classList.toggle('hidden',offline);
