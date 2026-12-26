@@ -2,7 +2,7 @@
 // The API key stays on the server (Vercel environment variable GEMINI_API_KEY).
 // Open /api/ai in a browser to run a quick self-test.
 const BASE = 'https://generativelanguage.googleapis.com/v1beta';
-const PREFERRED = [process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean);
+const PREFERRED = [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash'].filter(Boolean);
 let cachedModel = null;
 
 function timed(url, opts, ms) { // fetch that gives up after ms milliseconds
@@ -25,7 +25,7 @@ async function listFlashModels(key) {
   const models = (data.models || [])
     .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
     .map(m => m.name.replace(/^models\//, ''))
-    .filter(n => /flash/.test(n) && !/image|tts|audio|live|thinking|embed/.test(n));
+    .filter(n => /flash/.test(n) && !/image|tts|audio|live|thinking|embed|omni|preview|exp/.test(n));
   // newest first: prefer names without "lite", then by version number
   models.sort((a, b) => (/lite/.test(a) - /lite/.test(b)) || b.localeCompare(a, undefined, { numeric: true }));
   return { models };
@@ -57,10 +57,15 @@ module.exports = async (req, res) => {
     if (!key) return res.status(200).json({ ok: false, problem: 'GEMINI_API_KEY is not set in Vercel (Settings > Environment Variables), or the project was not redeployed after adding it.' });
     const list = await listFlashModels(key);
     if (list.error) return res.status(200).json({ ok: false, problem: 'Google rejected the key or the request', google: list.error });
-    const model = cachedModel || list.models[0] || PREFERRED[0];
-    let t; try { t = await callModel(model, key, [{ role: 'user', parts: [{ text: 'Reply with the word OK.' }] }], { maxOutputTokens: 50 }, 20000); }
-    catch (e) { return res.status(200).json({ ok: false, model, problem: 'Gemini did not answer within 20 seconds', error: String(e && e.message || e) }); }
-    return res.status(200).json({ ok: t.ok, model, available: list.models.slice(0, 8), status: t.status, google: t.ok ? undefined : (t.data.error && t.data.error.message) });
+    const order = [...new Set([cachedModel, ...PREFERRED, ...list.models].filter(Boolean))].slice(0, 6);
+    const tried = [];
+    for (const model of order) {
+      let t; try { t = await callModel(model, key, [{ role: 'user', parts: [{ text: 'Reply with the word OK.' }] }], { maxOutputTokens: 50 }, 15000); }
+      catch (e) { tried.push(model + ': timeout'); continue; }
+      if (t.ok) { cachedModel = model; return res.status(200).json({ ok: true, model, tried, available: list.models.slice(0, 8) }); }
+      tried.push(model + ': ' + t.status + ' ' + String((t.data.error && t.data.error.message) || '').slice(0, 120));
+    }
+    return res.status(200).json({ ok: false, tried, available: list.models.slice(0, 8) });
   }
 
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
@@ -86,7 +91,11 @@ module.exports = async (req, res) => {
     const model = candidates[i];
     try {
       const r = await callModel(model, key, contents, generationConfig);
-      if (r.status === 429) return res.status(429).json({ error: 'rate_limited' });
+      if (r.status === 429) {
+        const m429 = (r.data.error && r.data.error.message) || '';
+        if (/limit: 0\b/.test(m429)) { lastStatus = 429; lastErr = model + ' has no free quota'; continue; } // model not in free tier: try the next one
+        return res.status(429).json({ error: 'rate_limited' });
+      }
       if (r.ok) {
         const text = (r.data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
         if (!text) { lastErr = 'empty answer (' + (r.data.candidates?.[0]?.finishReason || 'no reason') + ')'; continue; }
