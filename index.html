@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Business Model Detective</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e7e4df;--pan:#fff;--paper:#f6efd9;--ink:#141210;--mut:#6b655c;--rule:#d2cdc4;--acc:#c8371e;--ok:#2f6b3a;--warn:#9a6a00;--night:#171513;
+--sans:"Schibsted Grotesk",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans)}
+h1,h2,h3{margin:0;line-height:1.15}
+.band{background:var(--night);color:#efe9df}
+.wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+header .wrap{padding:40px 24px 34px;display:flex;gap:24px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+header h1{font-size:clamp(34px,6vw,58px);font-weight:800;letter-spacing:-.02em}
+header h1 span{color:#ff6a4d}
+header p{margin:10px 0 0;max-width:60ch;color:#cfc7bb}
+.stats{font-family:var(--mono);font-size:13px;color:#cfc7bb;text-align:right}
+.stats b{display:block;font-size:30px;color:#fff;font-family:var(--sans)}
+main .wrap{padding:28px 24px 56px}
+.panel{background:var(--pan);border:1px solid var(--rule);border-radius:14px;padding:24px;margin-bottom:20px}
+.panel h2{font-size:24px;padding-bottom:10px;border-bottom:3px solid var(--ink);margin-bottom:16px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.panel h2 small{font:500 13px var(--sans);color:var(--mut)}
+button{font:700 15px var(--sans);border:1.5px solid var(--ink);background:#fff;color:var(--ink);border-radius:8px;padding:10px 16px;cursor:pointer}
+button:hover:not(:disabled){background:var(--ink);color:#fff}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.pri:hover:not(:disabled){background:#a72c16;border-color:#a72c16}
+button:disabled{opacity:.45;cursor:not-allowed}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+input[type=text]{font:16px var(--sans);width:100%;padding:11px 12px;border:1.5px solid var(--rule);border-radius:8px;background:#fff;color:var(--ink)}
+input[type=text]:focus,button:focus-visible{outline:3px solid #ff6a4d55;border-color:var(--ink)}
+.mut{color:var(--mut)} .small{font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+/* dossier */
+.dossier{background:var(--paper);border:1px solid #d9cfae;border-radius:6px;padding:22px 22px 18px;position:relative;box-shadow:0 1px 0 #d9cfae,0 10px 24px -18px #0006}
+.stamp{position:absolute;top:16px;right:18px;font:600 12px var(--mono);letter-spacing:.12em;color:var(--acc);border:2px solid var(--acc);padding:3px 8px;transform:rotate(4deg);border-radius:4px}
+.dossier .meta{font:600 13px var(--mono);color:#7a6a3f;letter-spacing:.04em;text-transform:uppercase}
+.clue{border-top:1px dashed #cbbd8f;padding:14px 0 4px}
+.clue h3{font:600 13px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#7a6a3f;display:flex;gap:8px;align-items:center}
+.clue h3 i{font-style:normal;background:var(--ink);color:var(--paper);border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;font-size:12px}
+.clue p{margin:6px 0 8px;font-size:17px}
+.clue.locked p{color:#9a8f72;font-family:var(--mono);font-size:14px}
+.qa{margin-top:10px;font-size:15px}
+.qa .q{font-weight:700;margin-top:10px}
+.qa .tip{font-size:13.5px;margin:6px 0 0 13px;color:var(--ink)}
+.tag{display:inline-block;font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.05em;border:1.5px solid currentColor;border-radius:4px;padding:0 5px;margin-right:5px}
+.qa .a{border-left:3px solid var(--acc);padding:4px 0 4px 10px;margin-top:4px;background:#fff8}
+/* answer form */
+fieldset{border:0;padding:0;margin:0 0 18px}
+legend{font-weight:700;margin-bottom:8px;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:flex;gap:7px;align-items:flex-start;border:1.5px solid var(--rule);border-radius:8px;padding:7px 10px;cursor:pointer;font-size:14px;line-height:1.3;background:#fff}
+.chips label:has(input:checked){border-color:var(--ink);background:#f1eee8}
+.chips input{accent-color:var(--acc);margin:2px 0 0}
+.dirs{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+@media(max-width:560px){.dirs{grid-template-columns:1fr}}
+.dirs h4{margin:4px 0 2px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.dirs label{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.3;padding:4px 0;cursor:pointer}
+.dirs input{accent-color:var(--acc);margin-top:2px}
+/* result */
+.score{font-size:64px;font-weight:800;line-height:1}
+.score small{font-size:20px;color:var(--mut);font-weight:500}
+.res-list{list-style:none;padding:0;margin:14px 0 0}
+.res-list li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--rule);padding:9px 0;font-size:15px}
+.res-list li b{white-space:nowrap}
+.good{color:var(--ok)} .bad{color:var(--acc)}
+.reveal{font-size:30px;font-weight:800;margin:6px 0 4px}
+.why li{margin:6px 0}
+.loading{font-family:var(--mono);font-size:14px;color:var(--mut)}
+.loading::after{content:"";animation:dots 1.2s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.hidden{display:none!important}
+footer{border-top:3px solid var(--ink);padding:22px 0 40px;font-size:13px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+ <div>
+  <h1>Business Model <span>Detective</span></h1>
+  <p>A real company is hiding behind every case file. Read the clues pillar by pillar, question the witness, then name the company, its positioning and the directions of innovation it used.</p>
+ </div>
+ <div class="stats"><b id="st-score">0</b>points over <span id="st-cases">0</span> cases</div>
+</div></header>
+
+<main><div class="wrap">
+
+ <section class="panel" id="start">
+  <h2>Open a case <small>Odyssey 3.14: 3 pillars, 14 directions</small></h2>
+  <div class="row" role="group" aria-label="Difficulty">
+   <span class="mut small">Difficulty:</span>
+   <button type="button" class="lvl" data-lvl="easy" aria-pressed="true">Course classics</button>
+   <button type="button" class="lvl" data-lvl="hard" aria-pressed="false">Hard: lesser-known firms</button>
+   <button type="button" class="lvl" data-lvl="circular" aria-pressed="false">Circular economy (HBR reading)</button>
+   <button type="button" class="pri" id="new">Open a new case</button>
+  </div>
+  <p class="small mut" style="margin:14px 0 0">How scoring works: name the company (40), its positioning (10) and the central directions (+10 each, −5 for each wrong pick, up to 30). You start with a 20-point clue bonus; each extra clue costs 5, each witness question 3. Circular economy cases add a fourth question on the circularity strategy from Atasu, Dumas &amp; Van Wassenhove (HBR, 2021), worth 10 more points.</p>
+ </section>
+
+ <div class="grid hidden" id="game">
+  <section>
+   <div class="dossier" id="dossier"></div>
+   <div class="panel" style="margin-top:20px" id="witness">
+    <h2>Question the witness <small id="w-left"></small></h2>
+    <p class="small mut" style="margin:0 0 10px">The witness knows the company and answers truthfully, but never says its name. An interview coach rates each question with the deep interviewing rules from the course: open, neutral, specific questions reveal more.</p>
+    <form class="row" id="w-form"><input type="text" id="w-in" maxlength="200" placeholder="e.g. How do customers get access to the product?" aria-label="Your question"><button id="w-send">Ask (−3)</button></form>
+    <div class="qa" id="w-log" aria-live="polite"></div>
+   </div>
+  </section>
+
+  <section class="panel" id="answer">
+   <h2>Close the case</h2>
+   <form id="a-form">
+    <fieldset>
+     <legend><label for="g-company">1 · Which company is it?</label></legend>
+     <input type="text" id="g-company" placeholder="Company name" autocomplete="off">
+    </fieldset>
+    <fieldset>
+     <legend>2 · Value proposition positioning</legend>
+     <div class="chips" id="g-pos"></div>
+    </fieldset>
+    <fieldset>
+     <legend>3 · Central directions of innovation <span class="mut small">(pick up to 3)</span></legend>
+     <div class="dirs" id="g-dirs"></div>
+    </fieldset>
+    <fieldset id="circ-f" class="hidden">
+     <legend>4 · Circularity strategy <span class="mut small">(Atasu et al., 2021: pick all that apply)</span></legend>
+     <div class="chips" id="g-circ"></div>
+    </fieldset>
+    <button class="pri" id="solve" style="width:100%">Close the case</button>
+   </form>
+  </section>
+ </div>
+
+ <section class="panel hidden" id="result" aria-live="polite"></section>
+
+</div></main>
+
+<footer><div class="wrap">
+ <p>Built for students of Business Model Innovation: The Odyssey 3.14 Approach (Lehmann-Ortega &amp; Musikas, HEC Paris). Cases are generated by AI (Google Gemini) and can contain mistakes: compare the solution with the course material. Your score is saved in this browser only.</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+
+const DIRS=[[1,'Reduce customer overall costs'],[2,'Reduce customer hassles'],[3,'Find non-customers'],[4,'More functionality or emotion'],[5,'Explore other segments or industries'],[6,'Introduce other stakeholders'],[7,'Modify the revenue stream'],
+ [8,'Introduce a technology'],[9,'Modify steps in the value chain'],[10,'Eliminate or add steps'],[11,'Identify new inputs'],[12,'Associate with competitors, clients or suppliers'],[13,'Identify complementors'],[14,'Leverage strategic resources']];
+const CIRC=[['RPO','Retain product ownership (rent, lease, pay per use)'],['PLE','Product life extension (durability, repair, remanufacturing)'],['DFR','Design for recycling (recover materials)']];
+const POS=['High-end differentiation','Low-end differentiation','Cost leadership','Game-changing'];
+const POOL={
+ easy:['Zipcar','JCDecaux','Nickel (French bank account sold in tobacco shops)','Turo','Ecosia','Fairphone','Vinted','Perfect Day','Mama Shelter','Ionity',"C'est qui le Patron",'The Ordinary','Cemex','Michelin Fleet Solutions','Ryanair','Dacia','BlaBlaCar','Nespresso','Airbnb','Too Good To Go','Netflix','Gmail','Kcuts','Hilti Fleet Management'],
+ circular:['Interface (modular carpet tiles)','Xerox (pay-per-use copiers)','Caterpillar (Cat Reman and Certified Rebuild)','Patagonia Worn Wear','Michelin tire leasing for truck fleets','Apple (trade-in and recycling robots)','DSM-Niaga (recyclable mattresses)','BioPak (compostable packaging plus collection)','Rent the Runway','Bosch Power Tools remanufacturing','Adidas x Parley for the Oceans','Back Market'],
+ hard:['Lemonade','Stitch Fix','Qonto','Patreon','Credit Karma','Indigo Agriculture','Blinkist','GitHub','Ornikar','Seedrs','Rolls-Royce TotalCare (power by the hour)','Dollar Shave Club','Warby Parker','Back Market','Babbel','Bolt','Getaround','Spotify','Duolingo','Signify light as a service','Interface carpet tiles','Patagonia Worn Wear','HelloFresh','Lime']};
+
+/* built-in cases, used when the AI is unavailable */
+const OFFLINE_CIRC=[
+ {company:'Interface',aliases:['interface inc','interface carpets'],year:'2000',sector:'commercial flooring',positioning:'High-end differentiation',directions:[9,11],
+  clues:[{pillar:'Contributions',text:'Manufacturing the new product emits about 75% less carbon than the industry average, and with renewable energy at its plants the firm reports a 69% smaller total footprint. Used material goes back into production instead of landfill.'},
+   {pillar:'Value architecture',text:'The firm redesigned production around recyclable nylon fibres and recyclable vinyl backings, and built take-back flows so old material can re-enter the plant. A distributor network serves corporate clients.'},
+   {pillar:'Value proposition',text:'Offices buy floor covering in small modular squares: damaged pieces are swapped individually instead of replacing a whole room, with a strong sustainability story for corporate buyers.'},
+   {pillar:'Context',text:'In the US in the 1990s the founder wanted to build "the first sustainable corporation in the world". A first attempt to lease flooring with maintenance under a monthly fee found only a handful of customers.'}],
+  why:{9:'Production steps were redesigned around recyclable materials and take-back.',11:'Recovered and recyclable materials become a new input.'},
+  circular:{strategy:['DFR'],explanation:'Carpets are easy to get back but hard to process, with low embedded value: the HBR matrix recommends design for recycling plus partnerships. The earlier leasing attempt (RPO) failed because customers did not see the value of paying monthly.'},
+  solution:'Interface first tried to lease carpets (retain product ownership), but customers preferred to buy. In 2000 it switched to recyclable modular carpet tiles, a circular model that plays to what it does best: manufacturing and selling carpets.'}];
+const OFFLINE=[
+ {company:'Zipcar',aliases:['zip car'],year:'2000',sector:'urban mobility',positioning:'Game-changing',directions:[2,7,8],
+  clues:[{pillar:'Contributions',text:'Each shared vehicle is said to replace several privately owned cars, cutting parking space and emissions. The company carries the fleet on its own balance sheet, so capital employed is high, while revenue comes in small, frequent payments.'},
+   {pillar:'Value architecture',text:'Vehicles are parked in reserved spots in dense neighbourhoods and on campuses. A card and a website replace the rental desk: members unlock the car themselves. Partnerships with universities, cities and parking operators secure the spots.'},
+   {pillar:'Value proposition',text:'City dwellers get a car by the hour, with fuel and insurance included, booked online minutes in advance. Members pay a yearly fee plus an hourly rate, far less than owning a car they rarely use.'},
+   {pillar:'Context',text:'Around 2000, in Boston, renting a car meant queuing at an airport counter and paying by the day. Owning a car in a big city was expensive, and many people used theirs only a few hours a week.'}],
+  why:{2:'No counter, no paperwork: self-service access by card.',7:'Membership plus pay-per-hour instead of daily rental.',8:'Online booking and card-based unlocking make it work.'},
+  solution:'Zipcar turned car ownership into access by the hour. Members book online, unlock with a card and pay a membership plus an hourly rate that includes fuel and insurance. It offers more value (convenience, no ownership hassle) at a lower total cost: a game-changing proposition.'},
+ {company:'JCDecaux',aliases:['jc decaux','decaux'],year:'1964',sector:'street furniture',positioning:'Game-changing',directions:[6,7],
+  clues:[{pillar:'Contributions',text:'Cities get public infrastructure without spending tax money, and the company maintains it for decades, creating local maintenance jobs. Revenue is long-term and predictable thanks to multi-year contracts.'},
+   {pillar:'Value architecture',text:'The firm designs, installs, cleans and maintains the structures itself, and sells the space on them to brands. Long concession contracts with municipalities are its key strategic resource.'},
+   {pillar:'Value proposition',text:'The user gets a clean, sheltered place to wait for free. The city decides and pays nothing. A third party pays for everything.'},
+   {pillar:'Context',text:'In 1960s France, bus stops were often just a pole and a sign. Municipal budgets were tight, and outdoor advertising was mostly on private billboards.'}],
+  why:{6:'Advertisers enter the model as the paying customer; the city is the decider.',7:'Revenue comes from a third party instead of the user or the city.'},
+  solution:'JCDecaux offers cities free bus shelters, financed by selling advertising space on them. Using, deciding and paying customers are three different actors: riders, the city and advertisers.'},
+ {company:'Kcuts',aliases:['k cuts','kcut','qb house','qbhouse'],year:'2000s',sector:'personal services',positioning:'Low-end differentiation',directions:[10,1],
+  clues:[{pillar:'Contributions',text:'No water use for washing and very small shops cut resource use and rent. High throughput per chair keeps costs low and margins healthy despite a low price.'},
+   {pillar:'Value architecture',text:'A standardised 10-minute process, a vacuum system instead of a sink, ticket machines instead of a cashier, small units in transit hubs and malls.'},
+   {pillar:'Value proposition',text:'Busy people get a quick, simple haircut with no appointment, no washing and no chat, at a fixed low price.'},
+   {pillar:'Context',text:'Traditional barbers took 45 minutes or more, with washing, styling and conversation included in the price, whether customers wanted them or not.'}],
+  why:{10:'Washing and payment steps are eliminated.',1:'Lower price and less time spent reduce the customer\'s overall cost.'},
+  solution:'Kcuts (like QB House in Japan) removes everything except the cut itself: no washing, no booking, no cashier. Less for less: a low-end differentiation built by eliminating value chain steps.'}];
+
+/* ---------- AI ---------- */
+async function ai(messages,json){
+ const r=await fetch('/api/ai',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages,json})});
+ if(r.status===429)throw{code:'rate_limited'};
+ if(!r.ok)throw{code:'error'};
+ const d=await r.json();
+ if(!json)return d.text;
+ return JSON.parse(String(d.text).replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,''));
+}
+const caseprompt=(co,circ)=>[{role:'user',content:`You write a "Business Model Detective" case for master's students learning the Odyssey 3.14 approach (Lehmann-Ortega & Musikas, HEC Paris).
+
+The Odyssey 3.14 framework: three pillars. Value proposition (what, to whom, at what price; positioning is one of: high-end differentiation = more for more, low-end differentiation = less for less, cost leadership = same for less, game-changing = more for less). Value architecture (value chain steps, partners, strategic resources). Contributions (financial: revenues, costs, capital employed; environmental: GHG, pollutants, scarce resources; societal: employability, quality of life, fair value sharing). 14 directions: ${DIRS.map(d=>d[0]+' '+d[1]).join('; ')}.
+
+The secret company is: ${co}.
+
+Write four clues about the business model innovation at the time it was introduced. NEVER name the company, its brands, products, founders, slogans or distinctive invented words in the clues; use generic words. Each clue 2-3 sentences, concrete and factual. Order from hardest to easiest:
+1. "Contributions" (financial, environmental, societal effects)
+2. "Value architecture" (value chain, partners, strategic resources)
+3. "Value proposition" (what, to whom, at what price)
+4. "Context" (the industry situation when the model appeared, with country and period)
+
+Return only JSON:
+{"company":string (common name),"aliases":[other spellings],"year":string,"sector":string (generic, e.g. "urban mobility"),"clues":[{"pillar":string,"text":string}x4],"positioning":one of ${JSON.stringify(POS)},"directions":[1 to 3 numbers: the MOST central directions only],"why":{"<number>":"one sentence why"},"solution":"3-4 sentences explaining the business model innovation","facts":"8-12 short facts a witness could use to answer yes/no questions"${circ?`,"circular":{"strategy":[one or more of "RPO","PLE","DFR"],"explanation":"2-3 sentences placing the product in the circularity matrix of Atasu, Dumas & Van Wassenhove (HBR 2021): ease of access to used products, ease of recovering value, embedded value, and why this strategy fits"}`:''}}
+
+${circ?'Circular strategies (Atasu et al., HBR 2021): RPO = retain product ownership (rent, lease, pay per use); PLE = product life extension (durability, repair, remanufacturing, resale of used products); DFR = design for recycling (recover materials, often with partners). Make the circular model central in the clues, without using the letters RPO, PLE or DFR.':''}`}];
+
+/* ---------- state ---------- */
+const used=()=>G?G.qs.filter(x=>!x.free).length:0;
+let lvl='easy',C=null,G=null;
+let ST={score:0,cases:0,seen:[]};
+try{const d=JSON.parse(localStorage.getItem('bmd-stats')||'null');if(d)ST=d}catch(e){}
+const saveST=()=>{try{localStorage.setItem('bmd-stats',JSON.stringify(ST))}catch(e){}};
+const showST=()=>{$('st-score').textContent=ST.score;$('st-cases').textContent=ST.cases};
+showST();
+
+document.querySelectorAll('.lvl').forEach(b=>b.onclick=()=>{lvl=b.dataset.lvl;document.querySelectorAll('.lvl').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+
+$('g-circ').innerHTML=CIRC.map(c=>`<label><input type="checkbox" name="circ" value="${c[0]}"><span><b>${c[0]}</b> · ${esc(c[1])}</span></label>`).join('');
+$('g-pos').innerHTML=POS.map(p=>`<label><input type="radio" name="pos" value="${esc(p)}">${esc(p)}</label>`).join('');
+$('g-dirs').innerHTML=`<div><h4>Value proposition</h4>${DIRS.slice(0,7).map(d=>`<label><input type="checkbox" name="dir" value="${d[0]}">${d[0]}. ${esc(d[1])}</label>`).join('')}</div><div><h4>Value architecture</h4>${DIRS.slice(7).map(d=>`<label><input type="checkbox" name="dir" value="${d[0]}">${d[0]}. ${esc(d[1])}</label>`).join('')}</div>`;
+$('g-dirs').addEventListener('change',()=>{const ch=[...document.querySelectorAll('input[name=dir]:checked')];document.querySelectorAll('input[name=dir]').forEach(i=>i.disabled=!i.checked&&ch.length>=3)});
+
+function pick(){
+ const pool=POOL[lvl].filter(c=>!ST.seen.includes(c));
+ const list=pool.length?pool:POOL[lvl];
+ return list[Math.floor(Math.random()*list.length)];
+}
+
+$('new').onclick=async()=>{
+ const b=$('new');b.disabled=true;
+ $('result').classList.add('hidden');$('game').classList.remove('hidden');
+ $('dossier').innerHTML='<p class="loading">Pulling a case file from the archive</p>';
+ $('answer').classList.add('hidden');$('witness').classList.add('hidden');
+ const co=pick();let offline=false;
+ try{C=await ai(caseprompt(co,lvl==='circular'),true);if(!C.clues||C.clues.length<4)throw{code:'bad'};if(lvl==='circular'&&!C.circular)throw{code:'bad'}}
+ catch(e){const pool=lvl==='circular'?OFFLINE_CIRC:OFFLINE;C=pool[Math.floor(Math.random()*pool.length)];offline=true}
+ if(!offline){ST.seen=[...ST.seen.slice(-30),co];saveST()}
+ G={shown:1,qs:[],offline,no:Math.floor(1000+Math.random()*9000)};
+ $('a-form').reset();document.querySelectorAll('input[name=dir]').forEach(i=>i.disabled=false);
+ $('answer').classList.remove('hidden');$('circ-f').classList.toggle('hidden',!C.circular);$('witness').classList.toggle('hidden',offline);
+ $('w-log').innerHTML='';renderDossier();b.disabled=false;b.textContent='Open another case';
+ $('dossier').scrollIntoView({behavior:'smooth',block:'start'});
+};
+
+function renderDossier(){
+ const bonus=Math.max(0,20-5*(G.shown-1)-3*used());
+ $('dossier').innerHTML=`<span class="stamp">CONFIDENTIAL</span><div class="meta">Case file no. ${G.no} · Sector: ${esc(C.sector||'unknown')}</div>
+ <h2 style="font-size:26px;margin:6px 0 4px">Who is behind this business model?</h2>
+ <p class="small mut" style="margin:0 0 6px">Clue bonus left: <b>${bonus}</b> points${G.offline?' · Built-in case: the AI is busy right now, so the witness is off duty.':''}</p>`+
+ C.clues.map((c,i)=>i<G.shown?`<div class="clue"><h3><i>${i+1}</i>${esc(c.pillar)}</h3><p>${esc(c.text)}</p></div>`:
+  `<div class="clue locked"><h3><i>${i+1}</i>${esc(c.pillar)}</h3><p>Sealed.</p></div>`).join('')+
+ (G.shown<4?`<button id="more" style="margin-top:8px">Unseal clue ${G.shown+1} (−5)</button>`:'');
+ if(G.shown<4)$('more').onclick=()=>{G.shown++;renderDossier()};
+ $('w-left').textContent=`${3-used()} of 3 questions left`;
+ $('w-send').disabled=used()>=3||G.offline;
+}
+
+$('w-form').addEventListener('submit',async e=>{e.preventDefault();
+ const q=$('w-in').value.trim();if(!q||used()>=3||G.busy)return;
+ G.busy=true;$('w-send').disabled=true;
+ const item={q,a:null};G.qs.push(item);$('w-in').value='';
+ const draw=()=>{$('w-log').innerHTML=G.qs.map(x=>`<div class="q">You: ${esc(x.q)}</div><div class="a">${x.a?esc(x.a):'<span class="loading">The witness is thinking</span>'}</div>`+(x.tip?`<div class="tip"><b>Interview coach:</b> <span class="tag ${x.tip.open?'good':'bad'}">${x.tip.open?'open':'closed'}</span><span class="tag ${x.tip.leading?'bad':'good'}">${x.tip.leading?'leading':'neutral'}</span> ${esc(x.tip.tip||'')}${x.tip.better&&!(x.tip.open&&!x.tip.leading)?`<br><span class="mut">Try: “${esc(x.tip.better)}”</span>`:''}</div>`:'')).join('')};
+ draw();renderDossier();
+ try{const r=await ai([{role:'user',content:`You are a witness in a business model detective game for HEC Paris students. The secret company is ${C.company}. Facts: ${C.facts||C.solution}
+
+1) Answer the student's question truthfully in at most two short sentences, in a dry detective-novel tone. NEVER reveal the company name, brand names, founders or product names, and do not hint at the name's letters. If asked for the name directly, refuse playfully. If the question is not answerable from what you know, say so.
+
+2) Then coach the student's questioning technique, using the deep interviewing rules from the course: ask open-ended rather than closed (yes/no) questions; ask neutrally, without suggesting the answer or giving examples inside the question; ask about facts first, opinions later; be specific; probe with "why", "can you give an example", "could you elaborate". Open, neutral, specific questions reveal more.
+
+Return only JSON: {"answer":string,"open":true|false,"leading":true|false,"tip":"one short sentence of feedback on the question","better":"a better, open and neutral version of the question, max 20 words"}
+
+Question: ${q}`}],true);
+  item.a=String(r.answer||'…');item.tip=r}
+ catch(err){item.a=err.code==='rate_limited'?'The witness needs a break (the free AI quota is busy). Try again in a minute; this question was not counted.':'The witness did not answer. Try again; this question was not counted.';item.free=true}
+ draw();
+ G.busy=false;renderDossier();
+});
+
+$('a-form').addEventListener('submit',e=>{e.preventDefault();
+ const guess=$('g-company').value.trim();
+ const pos=(document.querySelector('input[name=pos]:checked')||{}).value||'';
+ const dirs=[...document.querySelectorAll('input[name=dir]:checked')].map(i=>+i.value);
+ if(!guess&&!pos&&!dirs.length){$('g-company').focus();return}
+ const names=[C.company,...(C.aliases||[])].map(norm).filter(n=>n.length>1);
+ const g=norm(guess);
+ const coOK=!!g&&names.some(n=>g===n||(n.length>3&&(g.includes(n)||n.includes(g))&&g.length>3));
+ const posOK=pos===C.positioning;
+ const right=dirs.filter(d=>C.directions.includes(d)),wrong=dirs.filter(d=>!C.directions.includes(d));
+ const dirPts=Math.max(0,Math.min(30,right.length*10-wrong.length*5));
+ const bonus=Math.max(0,20-5*(G.shown-1)-3*used());
+ const cs=[...document.querySelectorAll('input[name=circ]:checked')].map(i=>i.value).sort();
+ const cAns=C.circular?[...new Set((C.circular.strategy||[]).map(x=>String(x).toUpperCase().match(/RPO|PLE|DFR/)?.[0]).filter(Boolean))].sort():[];
+ const circOK=!!C.circular&&cs.join()===cAns.join();
+ const max=C.circular?110:100;
+ const total=(coOK?40:0)+(posOK?10:0)+dirPts+bonus+(circOK?10:0);
+ ST.score+=total;ST.cases++;saveST();showST();
+ const dn=n=>`${n}. ${(DIRS.find(d=>d[0]===n)||[,''])[1]}`;
+ $('game').classList.add('hidden');
+ $('result').classList.remove('hidden');
+ $('result').innerHTML=`<h2>Case closed <small>Case file no. ${G.no}</small></h2>
+ <div class="grid">
+  <div>
+   <p class="mut small" style="margin:0">The company was</p>
+   <p class="reveal">${esc(C.company)}${C.year?` <span class="mut" style="font-size:18px;font-weight:500">(${esc(C.year)})</span>`:''}</p>
+   <p style="margin:8px 0 0">${esc(C.solution)}</p>
+   <h3 style="margin-top:18px">Why these directions</h3>
+   <ul class="why">${C.directions.map(n=>`<li><b>${esc(dn(n))}</b>: ${esc((C.why||{})[n]||'')}</li>`).join('')}</ul>
+   ${C.circular?`<h3 style="margin-top:18px">Circularity strategy: ${esc(cAns.join(' + '))}</h3><p style="margin:6px 0 0">${esc(C.circular.explanation)}</p><p class="small mut" style="margin:4px 0 0">Framework: Atasu, Dumas &amp; Van Wassenhove, “The Circular Business Model”, HBR, July–August 2021.</p>`:''}
+   ${wrong.length?`<p class="small mut">You also picked ${wrong.map(n=>esc(dn(n))).join(', ')}. Could you defend that in class? Directions often overlap; the solution lists only the most central ones.</p>`:''}
+  </div>
+  <div>
+   <div class="score">${total}<small> / ${max}</small></div>
+   <ul class="res-list">
+    <li><span>Company${guess?`: “${esc(guess)}”`:''}</span><b class="${coOK?'good':'bad'}">${coOK?'+40':'0'}</b></li>
+    <li><span>Positioning: ${esc(pos||'none')}${posOK?'':` <span class="mut">(answer: ${esc(C.positioning)})</span>`}</span><b class="${posOK?'good':'bad'}">${posOK?'+10':'0'}</b></li>
+    <li><span>Directions: ${right.length} right, ${wrong.length} wrong</span><b class="${dirPts?'good':'bad'}">+${dirPts}</b></li>
+    ${C.circular?`<li><span>Circularity: ${esc(cs.join(' + ')||'none')}${circOK?'':` <span class="mut">(answer: ${esc(cAns.join(' + '))})</span>`}</span><b class="${circOK?'good':'bad'}">${circOK?'+10':'0'}</b></li>`:''}
+    <li><span>Clue bonus (${G.shown} clue${G.shown>1?'s':''}, ${used()} question${used()===1?'':'s'})</span><b>+${bonus}</b></li>
+   </ul>
+   <button class="pri" id="again" style="width:100%;margin-top:16px">Open another case</button>
+  </div>
+ </div>`;
+ $('again').onclick=()=>$('new').click();
+ $('result').scrollIntoView({behavior:'smooth',block:'start'});
+});
+}
+</script>
+</body>
+</html>
