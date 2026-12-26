@@ -83,37 +83,38 @@ module.exports = async (req, res) => {
   const generationConfig = { temperature: 0.7, maxOutputTokens: 8192 };
   if (body.json) generationConfig.responseMimeType = 'application/json';
 
-  let candidates = cachedModel ? [cachedModel] : [...PREFERRED];
-  let triedList = false, lastErr = 'unknown error', lastStatus = 502;
-
-  const started = Date.now();
-  for (let i = 0; i < candidates.length && i < 8 && Date.now() - started < 50000; i++) {
-    const model = candidates[i];
-    try {
-      const r = await callModel(model, key, contents, generationConfig);
-      if (r.status === 429) {
-        const m429 = (r.data.error && r.data.error.message) || '';
-        if (/limit: 0\b/.test(m429)) { lastStatus = 429; lastErr = model + ' has no free quota'; continue; } // model not in free tier: try the next one
-        return res.status(429).json({ error: 'rate_limited' });
-      }
-      if (r.ok) {
-        const text = (r.data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
-        if (!text) { lastErr = 'empty answer (' + (r.data.candidates?.[0]?.finishReason || 'no reason') + ')'; continue; }
-        cachedModel = model;
-        return res.status(200).json({ text, model });
-      }
-      lastStatus = r.status; lastErr = (r.data.error && r.data.error.message) || `HTTP ${r.status}`;
-      if (r.status === 503 || r.status === 500) continue; // overloaded: try the next model
-      if (r.status === 400 || r.status === 401 || r.status === 403) {
-        if (!/model/i.test(lastErr)) break; // key problem: no point trying other models
-      }
-    } catch (e) { lastErr = String(e && e.message || e); }
-    if (i === candidates.length - 1 && !triedList) { // ask Google which models exist
-      triedList = true; cachedModel = null;
-      const list = await listFlashModels(key);
-      candidates = candidates.concat(list.models.filter(m => !candidates.includes(m)));
+  // Race several models at once and take the first good answer (Gemini is often overloaded).
+  const tryModel = async model => {
+    const r = await callModel(model, key, contents, generationConfig, 55000);
+    if (r.ok) {
+      const text = (r.data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+      if (text) return { model, text };
+      throw { status: 502, msg: model + ': empty answer' };
     }
+    throw { status: r.status, msg: model + ': ' + ((r.data.error && r.data.error.message) || 'HTTP ' + r.status).slice(0, 160) };
+  };
+  const first = [...new Set([cachedModel, ...PREFERRED].filter(Boolean))].slice(0, 3);
+  let lastStatus = 502, lastErr = 'unknown error';
+  try {
+    const win = await Promise.any(first.map(tryModel));
+    cachedModel = win.model;
+    return res.status(200).json({ text: win.text, model: win.model });
+  } catch (agg) {
+    const errs = (agg && agg.errors) || [];
+    lastErr = errs.map(e => (e && e.msg) || String(e && e.message || e)).join(' | ');
+    if (errs.length && errs.every(e => e && e.status === 429 && !/limit: 0/.test(e.msg))) return res.status(429).json({ error: 'rate_limited', detail: lastErr });
+    lastStatus = (errs.find(e => e && e.status) || {}).status || 502;
   }
+  // fall back: ask Google which other flash models exist and try two more
+  try {
+    const list = await listFlashModels(key);
+    const more = list.models.filter(m => !first.includes(m)).slice(0, 2);
+    if (more.length) {
+      const win = await Promise.any(more.map(tryModel));
+      cachedModel = win.model;
+      return res.status(200).json({ text: win.text, model: win.model });
+    }
+  } catch (agg) { if (agg && agg.errors) lastErr += ' | ' + agg.errors.map(e => e && e.msg).join(' | '); }
   return res.status(lastStatus >= 400 ? lastStatus : 502).json({ error: 'AI request failed', detail: lastErr });
 };
 
