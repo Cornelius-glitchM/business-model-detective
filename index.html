@@ -198,11 +198,13 @@ const OFFLINE=[
 async function ai(messages,json){
  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),50000);
  let r;try{r=await fetch('/api/ai',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages,json}),signal:ctl.signal})}finally{clearTimeout(tm)}
- if(r.status===429)throw{code:'rate_limited'};
- if(!r.ok)throw{code:'error'};
+ if(r.status===429)throw{code:'rate_limited',msg:'free quota busy (429)'};
+ if(!r.ok){let d='';try{const j=await r.json();d=j.detail||j.error||''}catch(e){}throw{code:'error',msg:`server ${r.status}: ${d}`}}
  const d=await r.json();
  if(!json)return d.text;
- return JSON.parse(String(d.text).replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,''));
+ const raw=String(d.text||'');
+ const m=raw.match(/\{[\s\S]*\}/);
+ try{return JSON.parse(m?m[0]:raw)}catch(e){throw{code:'parse',msg:'AI answer was not valid JSON ('+raw.length+' chars, model '+(d.model||'?')+')'}}
 }
 const caseprompt=(co,circ)=>[{role:'user',content:`You write a "Business Model Detective" case for master's students learning the Odyssey 3.14 approach (Lehmann-Ortega & Musikas, HEC Paris).
 
@@ -223,7 +225,7 @@ ${circ?'Circular strategies (Atasu et al., HBR 2021): RPO = retain product owner
 
 /* ---------- state ---------- */
 const used=()=>G?G.qs.filter(x=>!x.free).length:0;
-let lvl='easy',C=null,G=null;
+let lvl='easy',C=null,G=null,G0err='';
 let ST={score:0,cases:0,seen:[]};
 try{const d=JSON.parse(localStorage.getItem('bmd-stats')||'null');if(d)ST=d}catch(e){}
 const saveST=()=>{try{localStorage.setItem('bmd-stats',JSON.stringify(ST))}catch(e){}};
@@ -249,10 +251,10 @@ $('new').onclick=async()=>{
  $('dossier').innerHTML='<p class="loading">Pulling a case file from the archive (this can take up to 30 seconds)</p>';
  $('answer').classList.add('hidden');$('witness').classList.add('hidden');
  const co=pick();let offline=false;
- try{C=await ai(caseprompt(co,lvl==='circular'),true);if(!C.clues||C.clues.length<4)throw{code:'bad'};if(lvl==='circular'&&!C.circular)throw{code:'bad'}}
- catch(e){const pool=lvl==='circular'?OFFLINE_CIRC:OFFLINE;C=pool[Math.floor(Math.random()*pool.length)];offline=true}
+ try{C=await ai(caseprompt(co,lvl==='circular'),true);if(!Array.isArray(C.clues)||C.clues.length<4)throw{code:'bad',msg:'AI case incomplete: '+Object.keys(C||{}).join(',')};if(lvl==='circular'&&!C.circular)throw{code:'bad',msg:'AI case has no circular field'};C.directions=(C.directions||[]).map(Number).filter(n=>n>=1&&n<=14)}
+ catch(e){const pool=lvl==='circular'?OFFLINE_CIRC:OFFLINE;C=pool[Math.floor(Math.random()*pool.length)];offline=true;G0err=e&&e.name==='AbortError'?'no answer within 50 seconds':(e&&(e.msg||e.message))||String(e&&e.code||e)}
  if(!offline){ST.seen=[...ST.seen.slice(-30),co];saveST()}
- G={shown:1,qs:[],offline,no:Math.floor(1000+Math.random()*9000)};
+ G={shown:1,qs:[],offline,err:offline?G0err:'',no:Math.floor(1000+Math.random()*9000)};
  $('a-form').reset();document.querySelectorAll('input[name=dir]').forEach(i=>i.disabled=false);
  $('answer').classList.remove('hidden');$('circ-f').classList.toggle('hidden',!C.circular);$('witness').classList.toggle('hidden',offline);
  $('w-log').innerHTML='';renderDossier();b.disabled=false;b.textContent='Open another case';
@@ -263,7 +265,7 @@ function renderDossier(){
  const bonus=Math.max(0,20-5*(G.shown-1)-3*used());
  $('dossier').innerHTML=`<span class="stamp">CONFIDENTIAL</span><div class="meta">Case file no. ${G.no} · Sector: ${esc(C.sector||'unknown')}</div>
  <h2 style="font-size:26px;margin:6px 0 4px">Who is behind this business model?</h2>
- <p class="small mut" style="margin:0 0 6px">Clue bonus left: <b>${bonus}</b> points${G.offline?' · Built-in case: the AI is busy right now, so the witness is off duty.':''}</p>`+
+ <p class="small mut" style="margin:0 0 6px">Clue bonus left: <b>${bonus}</b> points${G.offline?` · Built-in case: the AI is busy right now, so the witness is off duty.<br><span style="font-size:12px">Reason: ${esc(G.err)}</span>`:''}</p>`+
  C.clues.map((c,i)=>i<G.shown?`<div class="clue"><h3><i>${i+1}</i>${esc(c.pillar)}</h3><p>${esc(c.text)}</p></div>`:
   `<div class="clue locked"><h3><i>${i+1}</i>${esc(c.pillar)}</h3><p>Sealed.</p></div>`).join('')+
  (G.shown<4?`<button id="more" style="margin-top:8px">Unseal clue ${G.shown+1} (−5)</button>`:'');
