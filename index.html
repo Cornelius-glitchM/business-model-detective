@@ -40,7 +40,8 @@ input[type=text]:focus,button:focus-visible{outline:3px solid #ff6a4d55;border-c
 /* dossier */
 .dossier{background:var(--paper);border:1px solid #d9cfae;border-radius:6px;padding:22px 22px 18px;position:relative;box-shadow:0 1px 0 #d9cfae,0 10px 24px -18px #0006}
 .stamp{position:absolute;top:16px;right:18px;font:600 12px var(--mono);letter-spacing:.12em;color:var(--acc);border:2px solid var(--acc);padding:3px 8px;transform:rotate(4deg);border-radius:4px}
-.dossier .meta{font:600 13px var(--mono);color:#7a6a3f;letter-spacing:.04em;text-transform:uppercase}
+.dossier .meta{font:600 13px var(--mono);color:#7a6a3f;letter-spacing:.04em;text-transform:uppercase;padding-right:150px}
+@media(max-width:560px){.dossier .meta{padding-right:0;margin-top:26px}}
 .clue{border-top:1px dashed #cbbd8f;padding:14px 0 4px}
 .clue h3{font:600 13px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#7a6a3f;display:flex;gap:8px;align-items:center}
 .clue h3 i{font-style:normal;background:var(--ink);color:var(--paper);border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;font-size:12px}
