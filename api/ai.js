@@ -1,10 +1,46 @@
 // Serverless function: forwards chat messages to Google Gemini.
 // The API key stays on the server (Vercel environment variable GEMINI_API_KEY).
-const MODELS = [process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-2.5-flash'].filter(Boolean);
+// Open /api/ai in a browser to run a quick self-test.
+const BASE = 'https://generativelanguage.googleapis.com/v1beta';
+const PREFERRED = [process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean);
+let cachedModel = null;
+
+async function listFlashModels(key) {
+  const r = await fetch(`${BASE}/models?pageSize=200`, { headers: { 'x-goog-api-key': key } });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) return { error: (data.error && data.error.message) || `HTTP ${r.status}`, models: [] };
+  const models = (data.models || [])
+    .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+    .map(m => m.name.replace(/^models\//, ''))
+    .filter(n => /flash/.test(n) && !/image|tts|audio|live|thinking|embed/.test(n));
+  // newest first: prefer names without "lite", then by version number
+  models.sort((a, b) => (/lite/.test(a) - /lite/.test(b)) || b.localeCompare(a, undefined, { numeric: true }));
+  return { models };
+}
+
+async function callModel(model, key, contents, generationConfig) {
+  const r = await fetch(`${BASE}/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({ contents, generationConfig })
+  });
+  const data = await r.json().catch(() => ({}));
+  return { status: r.status, ok: r.ok, data };
+}
 
 module.exports = async (req, res) => {
+  const key = (process.env.GEMINI_API_KEY || '').trim();
+
+  if (req.method === 'GET') { // self-test
+    if (!key) return res.status(200).json({ ok: false, problem: 'GEMINI_API_KEY is not set in Vercel (Settings > Environment Variables), or the project was not redeployed after adding it.' });
+    const list = await listFlashModels(key);
+    if (list.error) return res.status(200).json({ ok: false, problem: 'Google rejected the key or the request', google: list.error });
+    const model = cachedModel || list.models[0] || PREFERRED[0];
+    const t = await callModel(model, key, [{ role: 'user', parts: [{ text: 'Reply with the word OK.' }] }], { maxOutputTokens: 20 });
+    return res.status(200).json({ ok: t.ok, model, available: list.models.slice(0, 8), status: t.status, google: t.ok ? undefined : (t.data.error && t.data.error.message) });
+  }
+
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
-  const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(500).json({ error: 'GEMINI_API_KEY is not set' });
 
   let body = req.body;
@@ -16,24 +52,33 @@ module.exports = async (req, res) => {
     role: m.role === 'assistant' ? 'model' : 'user',
     parts: [{ text: String(m.content || '').slice(0, 20000) }]
   }));
-  const generationConfig = { temperature: 0.7, maxOutputTokens: 4096 };
+  const generationConfig = { temperature: 0.7, maxOutputTokens: 8192 };
   if (body.json) generationConfig.responseMimeType = 'application/json';
 
-  let last = 500;
-  for (const model of MODELS) {
+  let candidates = cachedModel ? [cachedModel] : [...PREFERRED];
+  let triedList = false, lastErr = 'unknown error', lastStatus = 502;
+
+  for (let i = 0; i < candidates.length && i < 8; i++) {
+    const model = candidates[i];
     try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({ contents, generationConfig })
-      });
+      const r = await callModel(model, key, contents, generationConfig);
       if (r.status === 429) return res.status(429).json({ error: 'rate_limited' });
-      if (r.status === 404) { last = 404; continue; } // model name not available: try the next one
-      const data = await r.json();
-      if (!r.ok) { last = r.status; continue; }
-      const text = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
-      return res.status(200).json({ text, model });
-    } catch (e) { last = 502; }
+      if (r.ok) {
+        const text = (r.data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+        if (!text) { lastErr = 'empty answer (' + (r.data.candidates?.[0]?.finishReason || 'no reason') + ')'; continue; }
+        cachedModel = model;
+        return res.status(200).json({ text, model });
+      }
+      lastStatus = r.status; lastErr = (r.data.error && r.data.error.message) || `HTTP ${r.status}`;
+      if (r.status === 400 || r.status === 401 || r.status === 403) {
+        if (!/model/i.test(lastErr)) break; // key problem: no point trying other models
+      }
+    } catch (e) { lastErr = String(e && e.message || e); }
+    if (i === candidates.length - 1 && !triedList) { // ask Google which models exist
+      triedList = true; cachedModel = null;
+      const list = await listFlashModels(key);
+      candidates = candidates.concat(list.models.filter(m => !candidates.includes(m)));
+    }
   }
-  return res.status(last === 404 ? 502 : last).json({ error: 'AI request failed' });
+  return res.status(lastStatus >= 400 ? lastStatus : 502).json({ error: 'AI request failed', detail: lastErr });
 };
