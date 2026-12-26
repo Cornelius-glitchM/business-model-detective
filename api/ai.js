@@ -5,8 +5,21 @@ const BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const PREFERRED = [process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean);
 let cachedModel = null;
 
+function timed(url, opts, ms) { // fetch that gives up after ms milliseconds
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  return fetch(url, { ...opts, signal: c.signal }).finally(() => clearTimeout(t));
+}
+
+// keep "thinking" short: newer Gemini models can think for a long time otherwise
+function thinkingFor(model) {
+  if (/2\.5/.test(model)) return { thinkingBudget: 0 };
+  if (/gemini-[3-9]|latest/.test(model)) return { thinkingLevel: 'low' };
+  return null;
+}
+
 async function listFlashModels(key) {
-  const r = await fetch(`${BASE}/models?pageSize=200`, { headers: { 'x-goog-api-key': key } });
+  const r = await timed(`${BASE}/models?pageSize=200`, { headers: { 'x-goog-api-key': key } }, 8000);
   const data = await r.json().catch(() => ({}));
   if (!r.ok) return { error: (data.error && data.error.message) || `HTTP ${r.status}`, models: [] };
   const models = (data.models || [])
@@ -18,14 +31,23 @@ async function listFlashModels(key) {
   return { models };
 }
 
-async function callModel(model, key, contents, generationConfig) {
-  const r = await fetch(`${BASE}/models/${model}:generateContent`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({ contents, generationConfig })
-  });
-  const data = await r.json().catch(() => ({}));
-  return { status: r.status, ok: r.ok, data };
+async function callModel(model, key, contents, generationConfig, ms = 40000) {
+  const send = async cfg => {
+    const r = await timed(`${BASE}/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ contents, generationConfig: cfg })
+    }, ms);
+    const data = await r.json().catch(() => ({}));
+    return { status: r.status, ok: r.ok, data };
+  };
+  const th = thinkingFor(model);
+  if (th) {
+    const r = await send({ ...generationConfig, thinkingConfig: th });
+    const msg = (r.data.error && r.data.error.message) || '';
+    if (!(r.status === 400 && /think/i.test(msg))) return r; // only retry if the thinking setting was refused
+  }
+  return send(generationConfig);
 }
 
 module.exports = async (req, res) => {
@@ -36,7 +58,8 @@ module.exports = async (req, res) => {
     const list = await listFlashModels(key);
     if (list.error) return res.status(200).json({ ok: false, problem: 'Google rejected the key or the request', google: list.error });
     const model = cachedModel || list.models[0] || PREFERRED[0];
-    const t = await callModel(model, key, [{ role: 'user', parts: [{ text: 'Reply with the word OK.' }] }], { maxOutputTokens: 20 });
+    let t; try { t = await callModel(model, key, [{ role: 'user', parts: [{ text: 'Reply with the word OK.' }] }], { maxOutputTokens: 50 }, 20000); }
+    catch (e) { return res.status(200).json({ ok: false, model, problem: 'Gemini did not answer within 20 seconds', error: String(e && e.message || e) }); }
     return res.status(200).json({ ok: t.ok, model, available: list.models.slice(0, 8), status: t.status, google: t.ok ? undefined : (t.data.error && t.data.error.message) });
   }
 
@@ -58,7 +81,8 @@ module.exports = async (req, res) => {
   let candidates = cachedModel ? [cachedModel] : [...PREFERRED];
   let triedList = false, lastErr = 'unknown error', lastStatus = 502;
 
-  for (let i = 0; i < candidates.length && i < 8; i++) {
+  const started = Date.now();
+  for (let i = 0; i < candidates.length && i < 8 && Date.now() - started < 45000; i++) {
     const model = candidates[i];
     try {
       const r = await callModel(model, key, contents, generationConfig);
@@ -82,3 +106,5 @@ module.exports = async (req, res) => {
   }
   return res.status(lastStatus >= 400 ? lastStatus : 502).json({ error: 'AI request failed', detail: lastErr });
 };
+
+module.exports.config = { maxDuration: 60 };
