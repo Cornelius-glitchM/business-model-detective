@@ -45,6 +45,11 @@ input[type=text]:focus,button:focus-visible{outline:3px solid #ff6a4d55;border-c
 .clue h3{font:600 13px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#7a6a3f;display:flex;gap:8px;align-items:center}
 .clue h3 i{font-style:normal;background:var(--ink);color:var(--paper);border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;font-size:12px}
 .clue p{margin:6px 0 8px;font-size:17px}
+.clue p.more{border-left:3px solid #cbbd8f;padding-left:10px;font-size:16px}
+button.sm{font-size:13px;padding:6px 10px;margin:0 0 6px}
+.curve text{font:12px var(--sans);fill:var(--ink)}
+.panel a{color:var(--acc)}
+.legend{display:flex;gap:14px;font-size:13px;margin:4px 0 0;flex-wrap:wrap}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
 .clue.locked p{color:#9a8f72;font-family:var(--mono);font-size:14px}
 .qa{margin-top:10px;font-size:15px}
 .qa .q{font-weight:700;margin-top:10px}
@@ -84,7 +89,7 @@ footer{border-top:3px solid var(--ink);padding:22px 0 40px;font-size:13px;color:
 <header class="band"><div class="wrap">
  <div>
   <h1>Business Model <span>Detective</span></h1>
-  <p>A real company is hiding behind every case file. Read the clues pillar by pillar, question the witness, then name the company, its positioning and the directions of innovation it used.</p>
+  <p>A real company is hiding behind every case file. Read one clue per pillar, unseal more where it helps, question the witness, then name the company, its positioning and the directions of innovation it used.</p>
  </div>
  <div class="stats"><b id="st-score">0</b>points over <span id="st-cases">0</span> cases</div>
 </div></header>
@@ -163,34 +168,38 @@ const POOL={
 
 /* built-in cases, used when the AI is unavailable */
 const OFFLINE_CIRC=[
- {company:'Interface',aliases:['interface inc','interface carpets'],year:'2000',sector:'commercial flooring',positioning:'High-end differentiation',directions:[9,11],
+ {pillars:{vp:{vague:'Offices buy a floor covering that is easier to change than usual.',detail:'It comes in small modular squares, so damaged pieces are swapped one by one. Corporate buyers also get a strong sustainability story.'},va:{vague:'The production process was rebuilt around different raw materials.',detail:'The firm uses recyclable nylon fibres and vinyl backings, and built take-back flows so old material re-enters the plant.'},contrib:{vague:'A large cut in emissions is the headline result.',detail:'Manufacturing emits about 75% less carbon than the industry average; with renewable energy the total footprint fell 69%.'}},company:'Interface',aliases:['interface inc','interface carpets'],year:'2000',sector:'commercial flooring',positioning:'High-end differentiation',directions:[9,11],
   clues:[{pillar:'Contributions',text:'Manufacturing the new product emits about 75% less carbon than the industry average, and with renewable energy at its plants the firm reports a 69% smaller total footprint. Used material goes back into production instead of landfill.'},
    {pillar:'Value architecture',text:'The firm redesigned production around recyclable nylon fibres and recyclable vinyl backings, and built take-back flows so old material can re-enter the plant. A distributor network serves corporate clients.'},
    {pillar:'Value proposition',text:'Offices buy floor covering in small modular squares: damaged pieces are swapped individually instead of replacing a whole room, with a strong sustainability story for corporate buyers.'},
    {pillar:'Context',text:'In the US in the 1990s the founder wanted to build "the first sustainable corporation in the world". A first attempt to lease flooring with maintenance under a monthly fee found only a handful of customers.'}],
   why:{9:'Production steps were redesigned around recyclable materials and take-back.',11:'Recovered and recyclable materials become a new input.'},
+  curve:{alternative:'Broadloom carpet',attributes:[{name:'Easy replacement',company:5,alternative:1},{name:'Low carbon footprint',company:5,alternative:2},{name:'Recyclability',company:4,alternative:1},{name:'Low upfront price',company:2,alternative:4},{name:'Design flexibility',company:4,alternative:3}]},website:'https://www.interface.com',
   circular:{strategy:['DFR'],explanation:'Carpets are easy to get back but hard to process, with low embedded value: the HBR matrix recommends design for recycling plus partnerships. The earlier leasing attempt (RPO) failed because customers did not see the value of paying monthly.'},
   solution:'Interface first tried to lease carpets (retain product ownership), but customers preferred to buy. In 2000 it switched to recyclable modular carpet tiles, a circular model that plays to what it does best: manufacturing and selling carpets.'}];
 const OFFLINE=[
- {company:'Zipcar',aliases:['zip car'],year:'2000',sector:'urban mobility',positioning:'Game-changing',directions:[2,7,8],
+ {pillars:{vp:{vague:'City dwellers get something they need only now and then, without owning it.',detail:'A car by the hour, booked online minutes ahead, fuel and insurance included, for a yearly fee plus an hourly rate.'},va:{vague:'No counter and no staff at the point of use.',detail:'Vehicles sit in reserved spots in dense neighbourhoods and on campuses; members unlock them with a card. Universities and parking operators are key partners.'},contrib:{vague:'Each unit is said to take several others off the street.',detail:'Every shared vehicle replaces several private cars, cutting parking space and emissions. The fleet on the balance sheet means high capital employed.'}},company:'Zipcar',aliases:['zip car'],year:'2000',sector:'urban mobility',positioning:'Game-changing',directions:[2,7,8],
   clues:[{pillar:'Contributions',text:'Each shared vehicle is said to replace several privately owned cars, cutting parking space and emissions. The company carries the fleet on its own balance sheet, so capital employed is high, while revenue comes in small, frequent payments.'},
    {pillar:'Value architecture',text:'Vehicles are parked in reserved spots in dense neighbourhoods and on campuses. A card and a website replace the rental desk: members unlock the car themselves. Partnerships with universities, cities and parking operators secure the spots.'},
    {pillar:'Value proposition',text:'City dwellers get a car by the hour, with fuel and insurance included, booked online minutes in advance. Members pay a yearly fee plus an hourly rate, far less than owning a car they rarely use.'},
    {pillar:'Context',text:'Around 2000, in Boston, renting a car meant queuing at an airport counter and paying by the day. Owning a car in a big city was expensive, and many people used theirs only a few hours a week.'}],
+  curve:{alternative:'Traditional car rental',attributes:[{name:'Ease of access',company:5,alternative:2},{name:'Cars nearby',company:4,alternative:2},{name:'Rent by the hour',company:5,alternative:1},{name:'Low cost, short trips',company:4,alternative:2},{name:'Choice of vehicles',company:2,alternative:4},{name:'Long trips',company:2,alternative:5}]},website:'https://www.zipcar.com',
   why:{2:'No counter, no paperwork: self-service access by card.',7:'Membership plus pay-per-hour instead of daily rental.',8:'Online booking and card-based unlocking make it work.'},
   solution:'Zipcar turned car ownership into access by the hour. Members book online, unlock with a card and pay a membership plus an hourly rate that includes fuel and insurance. It offers more value (convenience, no ownership hassle) at a lower total cost: a game-changing proposition.'},
- {company:'JCDecaux',aliases:['jc decaux','decaux'],year:'1964',sector:'street furniture',positioning:'Game-changing',directions:[6,7],
+ {pillars:{vp:{vague:'The people who use it pay nothing, and neither does the one who decides.',detail:'Riders get a clean shelter to wait in; the city installs it for free. A third party pays for everything.'},va:{vague:'The firm designs, installs and maintains street structures itself.',detail:'It cleans and repairs them for decades and sells the space on them to brands. Long concession contracts with cities are its key resource.'},contrib:{vague:'Public infrastructure appears without any tax money.',detail:'Cities save their budgets, local maintenance jobs are created, and long contracts make revenue predictable.'}},company:'JCDecaux',aliases:['jc decaux','decaux'],year:'1964',sector:'street furniture',positioning:'Game-changing',directions:[6,7],
   clues:[{pillar:'Contributions',text:'Cities get public infrastructure without spending tax money, and the company maintains it for decades, creating local maintenance jobs. Revenue is long-term and predictable thanks to multi-year contracts.'},
    {pillar:'Value architecture',text:'The firm designs, installs, cleans and maintains the structures itself, and sells the space on them to brands. Long concession contracts with municipalities are its key strategic resource.'},
    {pillar:'Value proposition',text:'The user gets a clean, sheltered place to wait for free. The city decides and pays nothing. A third party pays for everything.'},
    {pillar:'Context',text:'In 1960s France, bus stops were often just a pole and a sign. Municipal budgets were tight, and outdoor advertising was mostly on private billboards.'}],
+  curve:{alternative:'City-funded bus stops',attributes:[{name:'Savings for the city',company:5,alternative:1},{name:'Shelter comfort',company:4,alternative:2},{name:'Cleanliness',company:5,alternative:2},{name:'Design quality',company:4,alternative:2},{name:'Ad-free streets',company:1,alternative:5}]},website:'https://www.jcdecaux.com',
   why:{6:'Advertisers enter the model as the paying customer; the city is the decider.',7:'Revenue comes from a third party instead of the user or the city.'},
   solution:'JCDecaux offers cities free bus shelters, financed by selling advertising space on them. Using, deciding and paying customers are three different actors: riders, the city and advertisers.'},
- {company:'Kcuts',aliases:['k cuts','kcut','qb house','qbhouse'],year:'2000s',sector:'personal services',positioning:'Low-end differentiation',directions:[10,1],
+ {pillars:{vp:{vague:'Busy people get exactly one thing done, quickly and cheaply.',detail:'A simple haircut in about ten minutes, no appointment, no washing, no chat, at a fixed low price.'},va:{vague:'Several usual steps of the service have simply disappeared.',detail:'A vacuum replaces the sink, a ticket machine replaces the cashier, and small units sit in stations and malls.'},contrib:{vague:'Less water and less space are needed than in the traditional model.',detail:'No washing saves water, tiny shops save rent, and high throughput per chair keeps margins healthy despite low prices.'}},company:'Kcuts',aliases:['k cuts','kcut','qb house','qbhouse'],year:'2000s',sector:'personal services',positioning:'Low-end differentiation',directions:[10,1],
   clues:[{pillar:'Contributions',text:'No water use for washing and very small shops cut resource use and rent. High throughput per chair keeps costs low and margins healthy despite a low price.'},
    {pillar:'Value architecture',text:'A standardised 10-minute process, a vacuum system instead of a sink, ticket machines instead of a cashier, small units in transit hubs and malls.'},
    {pillar:'Value proposition',text:'Busy people get a quick, simple haircut with no appointment, no washing and no chat, at a fixed low price.'},
    {pillar:'Context',text:'Traditional barbers took 45 minutes or more, with washing, styling and conversation included in the price, whether customers wanted them or not.'}],
+  curve:{alternative:'Traditional barber',attributes:[{name:'Low price',company:5,alternative:2},{name:'Speed',company:5,alternative:2},{name:'No appointment',company:5,alternative:2},{name:'Washing and styling',company:0,alternative:4},{name:'Personal conversation',company:1,alternative:5}]},
   why:{10:'Washing and payment steps are eliminated.',1:'Lower price and less time spent reduce the customer\'s overall cost.'},
   solution:'Kcuts (like QB House in Japan) removes everything except the cut itself: no washing, no booking, no cashier. Less for less: a low-end differentiation built by eliminating value chain steps.'}];
 
@@ -206,27 +215,44 @@ async function ai(messages,json){
  const m=raw.match(/\{[\s\S]*\}/);
  try{return JSON.parse(m?m[0]:raw)}catch(e){throw{code:'parse',msg:'AI answer was not valid JSON ('+raw.length+' chars, model '+(d.model||'?')+')'}}
 }
+const PIL=[['vp','Value proposition'],['va','Value architecture'],['contrib','Contributions']];
+function normalize(c,circ){
+ if(!c||typeof c!=='object')throw{code:'bad',msg:'AI answer empty'};
+ let P=c.pillars;
+ if(!P&&Array.isArray(c.clues)){ // built-in cases: first sentence = short clue, rest = detail
+  const by=k=>(c.clues.find(x=>String(x.pillar).toLowerCase().startsWith(k))||{text:''}).text;
+  const split=t=>{const s=String(t).match(/[^.!?]+[.!?]+/g)||[String(t)];return{vague:s[0].trim(),detail:(s.slice(1).join(' ').trim())||s[0].trim()}};
+  P={vp:split(by('value p')),va:split(by('value a')),contrib:split(by('contrib'))};if(!c.context)c.context=by('context');
+ } else if(!P) P=c.clues;
+ if(!c.context&&Array.isArray(c.clues))c.context=(c.clues.find(x=>/^context/i.test(x.pillar))||{}).text;
+ const ok=P&&PIL.every(([k])=>P[k]&&P[k].vague&&P[k].detail)&&c.context;
+ if(!ok)throw{code:'bad',msg:'AI case incomplete: '+Object.keys(c).join(',')};
+ if(circ&&!c.circular)throw{code:'bad',msg:'AI case has no circular field'};
+ c.pillars=P;c.directions=(c.directions||[]).map(Number).filter(n=>n>=1&&n<=14);
+ return c;
+}
 let PRE=null; // next case, generated in the background
-function prefetch(){const l=lvl,co=pick(true);const p=ai(caseprompt(co,l==='circular'),true).then(c=>{if(!Array.isArray(c.clues)||c.clues.length<4||(l==='circular'&&!c.circular))throw{code:'bad'};return c});PRE={lvl:l,co,p};p.catch(()=>{if(PRE&&PRE.p===p)PRE=null})}
+function prefetch(){const l=lvl,co=pick(true);const p=ai(caseprompt(co,l==='circular'),true).then(c=>normalize(c,l==='circular'));PRE={lvl:l,co,p};p.catch(()=>{if(PRE&&PRE.p===p)PRE=null})}
 const caseprompt=(co,circ)=>[{role:'user',content:`You write a "Business Model Detective" case for master's students learning the Odyssey 3.14 approach (Lehmann-Ortega & Musikas, HEC Paris).
 
 The Odyssey 3.14 framework: three pillars. Value proposition (what, to whom, at what price; positioning is one of: high-end differentiation = more for more, low-end differentiation = less for less, cost leadership = same for less, game-changing = more for less). Value architecture (value chain steps, partners, strategic resources). Contributions (financial: revenues, costs, capital employed; environmental: GHG, pollutants, scarce resources; societal: employability, quality of life, fair value sharing). 14 directions: ${DIRS.map(d=>d[0]+' '+d[1]).join('; ')}.
 
 The secret company is: ${co}.
 
-Write four clues about the business model innovation at the time it was introduced. NEVER name the company, its brands, products, founders, slogans or distinctive invented words in the clues; use generic words. Each clue 2-3 sentences, concrete and factual. Order from hardest to easiest:
-1. "Contributions" (financial, environmental, societal effects)
-2. "Value architecture" (value chain, partners, strategic resources)
-3. "Value proposition" (what, to whom, at what price)
-4. "Context" (the industry situation when the model appeared, with country and period)
+Write clues about the business model innovation at the time it was introduced. NEVER name the company, its brands, products, founders, slogans or distinctive invented words in the clues; use generic words. Be concrete and factual.
+For EACH of the three pillars ("vp" = value proposition: what, to whom, at what price; "va" = value architecture: value chain, partners, strategic resources; "contrib" = contributions: financial, environmental, societal), write two clues:
+- "vague": ONE short sentence (max 18 words) that hints at the pillar without giving the company away
+- "detail": two sentences, more concrete and more revealing
+Then write "context": two sentences on the industry situation when the model appeared, with country and period. This is the most revealing clue.
 
 Return only JSON:
-{"company":string (common name),"aliases":[other spellings],"year":string,"sector":string (generic, e.g. "urban mobility"),"clues":[{"pillar":string,"text":string}x4],"positioning":one of ${JSON.stringify(POS)},"directions":[1 to 3 numbers: the MOST central directions only],"why":{"<number>":"one sentence why"},"solution":"3-4 sentences explaining the business model innovation","facts":"8-12 short facts a witness could use to answer yes/no questions"${circ?`,"circular":{"strategy":[one or more of "RPO","PLE","DFR"],"explanation":"2-3 sentences placing the product in the circularity matrix of Atasu, Dumas & Van Wassenhove (HBR 2021): ease of access to used products, ease of recovering value, embedded value, and why this strategy fits"}`:''}}
+{"company":string (common name),"aliases":[other spellings],"year":string,"sector":string (generic, e.g. "urban mobility"),"clues":{"vp":{"vague":string,"detail":string},"va":{"vague":string,"detail":string},"contrib":{"vague":string,"detail":string}},"context":string,"curve":{"alternative":"short generic name of the main alternative offer customers compared it with","attributes":[5 to 6 items: {"name":"customer-facing value attribute, max 3 words, phrased so that higher is better for the customer","company":number 0-5,"alternative":number 0-5}]},"website":"official homepage URL","positioning":one of ${JSON.stringify(POS)},"directions":[1 to 3 numbers: the MOST central directions only],"why":{"<number>":"one sentence why"},"solution":"3-4 sentences explaining the business model innovation","facts":"8-12 short facts a witness could use to answer yes/no questions"${circ?`,"circular":{"strategy":[one or more of "RPO","PLE","DFR"],"explanation":"2-3 sentences placing the product in the circularity matrix of Atasu, Dumas & Van Wassenhove (HBR 2021): ease of access to used products, ease of recovering value, embedded value, and why this strategy fits"}`:''}}
 
 ${circ?'Circular strategies (Atasu et al., HBR 2021): RPO = retain product ownership (rent, lease, pay per use); PLE = product life extension (durability, repair, remanufacturing, resale of used products); DFR = design for recycling (recover materials, often with partners). Make the circular model central in the clues, without using the letters RPO, PLE or DFR.':''}`}];
 
 /* ---------- state ---------- */
 const used=()=>G?G.qs.filter(x=>!x.free).length:0;
+const opened=()=>G?Object.values(G.open).filter(Boolean).length:0;
 let lvl='easy',C=null,G=null,G0err='';
 let ST={score:0,cases:0,seen:[]};
 try{const d=JSON.parse(localStorage.getItem('bmd-stats')||'null');if(d)ST=d}catch(e){}
@@ -255,11 +281,11 @@ $('new').onclick=async()=>{
  $('dossier').innerHTML='<p class="loading">Pulling a case file from the archive (Gemini is busy today: this can take up to a minute)</p>';
  $('answer').classList.add('hidden');$('witness').classList.add('hidden');
  let co=pick(),offline=false;
- try{if(PRE&&PRE.lvl===lvl){const pre=PRE;PRE=null;co=pre.co;C=await pre.p}else C=await ai(caseprompt(co,lvl==='circular'),true);C._co=co;if(!Array.isArray(C.clues)||C.clues.length<4)throw{code:'bad',msg:'AI case incomplete: '+Object.keys(C||{}).join(',')};if(lvl==='circular'&&!C.circular)throw{code:'bad',msg:'AI case has no circular field'};C.directions=(C.directions||[]).map(Number).filter(n=>n>=1&&n<=14)}
- catch(e){const pool=lvl==='circular'?OFFLINE_CIRC:OFFLINE;C=pool[Math.floor(Math.random()*pool.length)];offline=true;G0err=e&&e.name==='AbortError'?'no answer within 90 seconds (Gemini is overloaded right now)':(e&&(e.msg||e.message))||String(e&&e.code||e)}
+ try{if(PRE&&PRE.lvl===lvl){const pre=PRE;PRE=null;co=pre.co;C=await pre.p}else C=await ai(caseprompt(co,lvl==='circular'),true);C=normalize(C,lvl==='circular');C._co=co}
+ catch(e){const pool=lvl==='circular'?OFFLINE_CIRC:OFFLINE;C=normalize(JSON.parse(JSON.stringify(pool[Math.floor(Math.random()*pool.length)])),false);offline=true;G0err=e&&e.name==='AbortError'?'no answer within 90 seconds (Gemini is overloaded right now)':(e&&(e.msg||e.message))||String(e&&e.code||e)}
  if(!offline){ST.seen=[...ST.seen.slice(-30),co];saveST()}
  setTimeout(prefetch,1500);
- G={shown:1,qs:[],offline,err:offline?G0err:'',no:Math.floor(1000+Math.random()*9000)};
+ G={open:{},qs:[],offline,err:offline?G0err:'',no:Math.floor(1000+Math.random()*9000)};
  $('a-form').reset();document.querySelectorAll('input[name=dir]').forEach(i=>i.disabled=false);
  $('answer').classList.remove('hidden');$('circ-f').classList.toggle('hidden',!C.circular);$('witness').classList.toggle('hidden',offline);
  $('w-log').innerHTML='';renderDossier();b.disabled=false;newLabel();
@@ -267,16 +293,30 @@ $('new').onclick=async()=>{
 };
 
 function renderDossier(){
- const bonus=Math.max(0,20-5*(G.shown-1)-3*used());
+ const bonus=Math.max(0,20-5*opened()-3*used());
  $('dossier').innerHTML=`<span class="stamp">CONFIDENTIAL</span><div class="meta">Case file no. ${G.no} · Sector: ${esc(C.sector||'unknown')}</div>
  <h2 style="font-size:26px;margin:6px 0 4px">Who is behind this business model?</h2>
- <p class="small mut" style="margin:0 0 6px">Clue bonus left: <b>${bonus}</b> points${G.offline?` · Built-in case: the AI is busy right now, so the witness is off duty.<br><span style="font-size:12px">Reason: ${esc(G.err)}</span>`:''}</p>`+
- C.clues.map((c,i)=>i<G.shown?`<div class="clue"><h3><i>${i+1}</i>${esc(c.pillar)}</h3><p>${esc(c.text)}</p></div>`:
-  `<div class="clue locked"><h3><i>${i+1}</i>${esc(c.pillar)}</h3><p>Sealed.</p></div>`).join('')+
- (G.shown<4?`<button id="more" style="margin-top:8px">Unseal clue ${G.shown+1} (−5)</button>`:'');
- if(G.shown<4)$('more').onclick=()=>{G.shown++;renderDossier()};
+ <p class="small mut" style="margin:0 0 6px">Clue bonus left: <b>${bonus}</b> points. One short clue per pillar: unseal more where you think it helps most (−5 each).${G.offline?` · Built-in case: the AI is busy right now, so the witness is off duty.<br><span style="font-size:12px">Reason: ${esc(G.err)}</span>`:''}</p>`+
+ PIL.map(([k,n],i)=>`<div class="clue"><h3><i>${i+1}</i>${n}</h3><p>${esc(C.pillars[k].vague)}</p>${G.open[k]?`<p class="more">${esc(C.pillars[k].detail)}</p>`:`<button type="button" class="sm unseal" data-k="${k}">More on ${n.toLowerCase()} (−5)</button>`}</div>`).join('')+
+ `<div class="clue${G.open.ctx?'':' locked'}"><h3><i>4</i>Context</h3>${G.open.ctx?`<p>${esc(C.context)}</p>`:`<p>Sealed: the most revealing clue.</p><button type="button" class="sm unseal" data-k="ctx">Unseal the context (−5)</button>`}</div>`;
  $('w-left').textContent=`${3-used()} of 3 questions left`;
  $('w-send').disabled=used()>=3||G.offline;
+}
+$('dossier').addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k||!G)return;G.open[k]=true;renderDossier()});
+
+function curveSVG(cv){
+ const A=(cv&&Array.isArray(cv.attributes)?cv.attributes:[]).filter(a=>a&&a.name).slice(0,7);
+ if(A.length<3)return '';
+ const v=x=>Math.max(0,Math.min(5,Number(x)||0));
+ const W=560,H=230,L=26,R=12,T=12,B=60,P=44,n=A.length,x=i=>L+P+i*(W-L-R-2*P)/(n-1),y=s=>T+(5-v(s))*(H-T-B)/5;
+ let g=`<line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)"/><line x1="${L}" x2="${L}" y1="${T}" y2="${y(0)}" stroke="var(--ink)"/><text x="${L-8}" y="${y(5)+4}" text-anchor="end">+</text><text x="${L-8}" y="${y(0)}" text-anchor="end">–</text>`;
+ A.forEach((a,i)=>{g+=`<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${y(0)}" stroke="var(--rule)" stroke-dasharray="2 4"/>`;
+  const w=String(a.name).split(' '),ls=[];let c='';w.forEach(t=>{if((c+' '+t).trim().length>12&&c){ls.push(c);c=t}else c=(c+' '+t).trim()});ls.push(c);
+  g+=ls.slice(0,3).map((l,k)=>`<text x="${x(i)}" y="${y(0)+16+k*14}" text-anchor="middle">${esc(l)}</text>`).join('')});
+ const line=(key,col,dash,r)=>`<polyline points="${A.map((a,i)=>x(i)+','+y(a[key])).join(' ')}" fill="none" stroke="${col}" stroke-width="${r?3:2}" ${dash?'stroke-dasharray="6 5"':''} stroke-linejoin="round"/>`+A.map((a,i)=>`<circle cx="${x(i)}" cy="${y(a[key])}" r="${r?4.5:3.5}" fill="${col}"/>`).join('');
+ g+=line('alternative','var(--mut)',true,false)+line('company','var(--acc)',false,true);
+ return `<h3 style="margin-top:18px">Value curve</h3><svg class="curve" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Value curve of ${esc(C.company)} against ${esc(cv.alternative||'the main alternative')}">${g}</svg>
+ <div class="legend"><span><i style="background:var(--acc)"></i>${esc(C.company)}</span><span><i style="background:var(--mut)"></i>${esc(cv.alternative||'Main alternative')}</span></div>`;
 }
 
 $('w-form').addEventListener('submit',async e=>{e.preventDefault();
@@ -311,7 +351,7 @@ $('a-form').addEventListener('submit',e=>{e.preventDefault();
  const posOK=pos===C.positioning;
  const right=dirs.filter(d=>C.directions.includes(d)),wrong=dirs.filter(d=>!C.directions.includes(d));
  const dirPts=Math.max(0,Math.min(30,right.length*10-wrong.length*5));
- const bonus=Math.max(0,20-5*(G.shown-1)-3*used());
+ const bonus=Math.max(0,20-5*opened()-3*used());
  const cs=[...document.querySelectorAll('input[name=circ]:checked')].map(i=>i.value).sort();
  const cAns=C.circular?[...new Set((C.circular.strategy||[]).map(x=>String(x).toUpperCase().match(/RPO|PLE|DFR/)?.[0]).filter(Boolean))].sort():[];
  const circOK=!!C.circular&&cs.join()===cAns.join();
@@ -327,6 +367,8 @@ $('a-form').addEventListener('submit',e=>{e.preventDefault();
    <p class="mut small" style="margin:0">The company was</p>
    <p class="reveal">${esc(C.company)}${C.year?` <span class="mut" style="font-size:18px;font-weight:500">(${esc(C.year)})</span>`:''}</p>
    <p style="margin:8px 0 0">${esc(C.solution)}</p>
+   ${/^https?:\/\/[^\s"'<>]+$/.test(C.website||'')?`<p class="small" style="margin:6px 0 0"><a href="${esc(C.website)}" target="_blank" rel="noopener noreferrer">Visit the company website ↗</a></p>`:''}
+   ${curveSVG(C.curve)}
    <h3 style="margin-top:18px">Why these directions</h3>
    <ul class="why">${C.directions.map(n=>`<li><b>${esc(dn(n))}</b>: ${esc((C.why||{})[n]||'')}</li>`).join('')}</ul>
    ${C.circular?`<h3 style="margin-top:18px">Circularity strategy: ${esc(cAns.join(' + '))}</h3><p style="margin:6px 0 0">${esc(C.circular.explanation)}</p><p class="small mut" style="margin:4px 0 0">Framework: Atasu, Dumas &amp; Van Wassenhove, “The Circular Business Model”, HBR, July–August 2021.</p>`:''}
@@ -339,7 +381,7 @@ $('a-form').addEventListener('submit',e=>{e.preventDefault();
     <li><span>Positioning: ${esc(pos||'none')}${posOK?'':` <span class="mut">(answer: ${esc(C.positioning)})</span>`}</span><b class="${posOK?'good':'bad'}">${posOK?'+10':'0'}</b></li>
     <li><span>Directions: ${right.length} right, ${wrong.length} wrong</span><b class="${dirPts?'good':'bad'}">+${dirPts}</b></li>
     ${C.circular?`<li><span>Circularity: ${esc(cs.join(' + ')||'none')}${circOK?'':` <span class="mut">(answer: ${esc(cAns.join(' + '))})</span>`}</span><b class="${circOK?'good':'bad'}">${circOK?'+10':'0'}</b></li>`:''}
-    <li><span>Clue bonus (${G.shown} clue${G.shown>1?'s':''}, ${used()} question${used()===1?'':'s'})</span><b>+${bonus}</b></li>
+    <li><span>Clue bonus (${opened()} clue${opened()===1?'':'s'} unsealed, ${used()} question${used()===1?'':'s'})</span><b>+${bonus}</b></li>
    </ul>
    <button class="pri" id="again" style="width:100%;margin-top:16px">Open another case</button>
   </div>
