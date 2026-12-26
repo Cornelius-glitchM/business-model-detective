@@ -196,7 +196,8 @@ const OFFLINE=[
 
 /* ---------- AI ---------- */
 async function ai(messages,json){
- const r=await fetch('/api/ai',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages,json})});
+ const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),50000);
+ let r;try{r=await fetch('/api/ai',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages,json}),signal:ctl.signal})}finally{clearTimeout(tm)}
  if(r.status===429)throw{code:'rate_limited'};
  if(!r.ok)throw{code:'error'};
  const d=await r.json();
@@ -245,7 +246,7 @@ function pick(){
 $('new').onclick=async()=>{
  const b=$('new');b.disabled=true;
  $('result').classList.add('hidden');$('game').classList.remove('hidden');
- $('dossier').innerHTML='<p class="loading">Pulling a case file from the archive</p>';
+ $('dossier').innerHTML='<p class="loading">Pulling a case file from the archive (this can take up to 30 seconds)</p>';
  $('answer').classList.add('hidden');$('witness').classList.add('hidden');
  const co=pick();let offline=false;
  try{C=await ai(caseprompt(co,lvl==='circular'),true);if(!C.clues||C.clues.length<4)throw{code:'bad'};if(lvl==='circular'&&!C.circular)throw{code:'bad'}}
